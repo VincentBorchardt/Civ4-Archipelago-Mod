@@ -488,8 +488,59 @@ def getBuildingCostMod(argsList):
 def canUpgradeAnywhere(argsList):
     return gameUtils().canUpgradeAnywhere(argsList)
 
+
 def getWidgetHelp(argsList):
+    eWidgetType, iData1, iData2, bOption = argsList
+
+    # Uncomment the line below temporarily to check if the Choose Production popup fires getWidgetHelp
+    CvUtil.pyPrint("getWidgetHelp -> Type: %s, Data1: %d, Data2: %d" % (str(eWidgetType), iData1, iData2))
+
+    # TODO PY:getWidgetHelp -> Type: 21, Data1: 121, Data2: 0 for Techs, WIDGET_RESEARCH
+
+    if eWidgetType == WidgetTypes.WIDGET_CONSTRUCT:
+        pCity = CyInterface().getHeadSelectedCity()
+
+        # Fallback for the "Choose Production" popup where no city is selected on the map,
+        # and the city ID is passed via iData2 instead
+        if (pCity is None or pCity.isNone()) and iData2 != -1:
+            iActivePlayer = gc.getGame().getActivePlayer()
+            pActivePlayer = gc.getPlayer(iActivePlayer)
+            if pActivePlayer and not pActivePlayer.isNone():
+                pCity = pActivePlayer.getCity(iData2)
+
+        if iData1 != -1 and pCity and not pCity.isNone():
+            pPlayer = gc.getPlayer(pCity.getOwner())
+            # Convert iData1 (eBuildingClass) into the civilization's actual eBuilding ID
+            eBuilding = gc.getCivilizationInfo(pPlayer.getCivilizationType()).getCivilizationBuildings(iData1)
+
+            if eBuilding != -1:
+                buildingInfo = gc.getBuildingInfo(eBuilding)
+                szBuildingType = buildingInfo.getType()
+                szExtraText = u""
+
+                import ArchipelagoData
+                import ArchipelagoConstants
+
+                # 1. Mutual Exclusivity Replacement Warning
+                if ArchipelagoData.archipelagoUniqueBuildingsEnabled:
+                    if szBuildingType in ArchipelagoConstants.MUTUALLY_EXCLUSIVE_BUILDINGS:
+                        for comp_type_str in ArchipelagoConstants.MUTUALLY_EXCLUSIVE_BUILDINGS[szBuildingType]:
+                            eCompBuilding = gc.getInfoTypeForString(comp_type_str)
+                            if eCompBuilding != -1 and pCity.getNumRealBuilding(eCompBuilding) > 0:
+                                szExistingName = gc.getBuildingInfo(eCompBuilding).getDescription()
+                                szExtraText += u"\n<color=255,100,100,255>Warning: Will replace existing %s in this city!</color>" % szExistingName
+
+                # 2. Wonder Location Preview
+                if ArchipelagoData.archipelagoPeekableLocations >= 2 and szBuildingType in ArchipelagoData.archipelagoLocationScouts:
+                    szItemName = ArchipelagoData.archipelagoLocationScouts[szBuildingType][0]
+                    szExtraText += u"\n<color=0,255,255,255>Archipelago Check:</color> %s" % szItemName
+
+                # Return ONLY szExtraText because the engine appends it to the native tooltip
+                if szExtraText != u"":
+                    return szExtraText
+
     return gameUtils().getWidgetHelp(argsList)
+
 
 def getUpgradePriceOverride(argsList):
     return gameUtils().getUpgradePriceOverride(argsList)

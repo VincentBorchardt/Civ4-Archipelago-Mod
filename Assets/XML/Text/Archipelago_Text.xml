@@ -51,7 +51,7 @@
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_BUG_OPT_ARCHIPELAGO__ARCHIPELAGOUSERNAME_HOVER</Tag>
-		<English>Enter your exact slot player name defined in your multiworld file.</English>
+		<English>Enter your slot player name defined in your multiworld file.</English>
 		<French>Enter username.</French>
 		<German>Enter username.</German>
 		<Italian>Enter username.</Italian>
@@ -69,7 +69,7 @@
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_BUG_OPT_ARCHIPELAGO__ARCHIPELAGOPASSWORD_HOVER</Tag>
-		<English>Enter your Archipelago room token password if required.</English>
+		<English>Enter your Archipelago room password if required.</English>
 		<French>Enter password.</French>
 		<German>Enter password.</German>
 		<Italian>Enter password.</Italian>
@@ -101,7 +101,6 @@
 	</TEXT>
 
         <TEXT>
-		<!-- TODO: Eventually add the check name with [COLOR_TECH_TEXT] -->
         	<Tag>TXT_KEY_ARCHIPELAGO_GP_HOVER</Tag>
         	<English>[COLOR_CYAN]Archipelago Check[COLOR_REVERT]
 [COLOR_TECH_TEXT]Check Placeholder[COLOR_REVERT]
