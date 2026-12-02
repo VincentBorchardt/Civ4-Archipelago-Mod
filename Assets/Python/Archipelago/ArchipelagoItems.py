@@ -8,6 +8,7 @@ import BugOptions
 
 import ArchipelagoConnection
 import ArchipelagoData
+import ArchipelagoHelpers
 from ArchipelagoConstants import *
 
 # constants
@@ -28,7 +29,7 @@ def receiveItems():
         for item in items:
             item_index = item["index"]
             item_name = item["name"]
-            player_name = item["player"]
+            player_name = ArchipelagoHelpers.sanitizeCivText(item["player"])
             if ArchipelagoData.archipelagoReceivedItems.get(item_index) == item_name:
                 continue  # already received item
             if 0 < item["item_id"] <= 100: # it is a tech
