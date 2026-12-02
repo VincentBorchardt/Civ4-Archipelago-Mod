@@ -7,6 +7,7 @@ import ArchipelagoConnection
 import ArchipelagoLocations
 import ArchipelagoItems
 import ArchipelagoData
+import ArchipelagoHelpers
 from ArchipelagoConstants import *
 
 gc = CyGlobalContext()
@@ -158,7 +159,7 @@ def onBuildingBuilt(argsList):
             
     # 4. Shared Execution: Transmit the check data smoothly across active sockets
     if bIsValidLocationCheck:
-        CyInterface().addImmediateMessage(szCheckLogPrefix + szBuildingType, "")
+        #CyInterface().addImmediateMessage(szCheckLogPrefix + szBuildingType, "")
         ArchipelagoLocations.sendLocationCheck(szBuildingType)
 
 def onCityAcquiredAndKept(argsList):
@@ -255,13 +256,14 @@ def getArchipelagoButtonHover(eWidgetType, iData1, iData2, bOption):
     # 1. Grab the baseline multi-line text layout straight out of your XML dictionary
     szRawHoverText = localizer.getText("TXT_KEY_ARCHIPELAGO_GP_HOVER", (szUnitName,))
 
-    szScoutedItemName = "Unknown Item"
+    szFormattedItem = "Unknown Item"
     if szLocationKey in ArchipelagoData.archipelagoLocationScouts:
-        # Extract the "Item Name" from the tracked tuple data structure: ("Item Name", "Item Priority")
-        szScoutedItemName = ArchipelagoData.archipelagoLocationScouts[szLocationKey][0]
+        szFormattedItem = ArchipelagoHelpers.formatScoutedItemText(
+            ArchipelagoData.archipelagoLocationScouts[szLocationKey]
+        )
 
-    szFormattedItem = szScoutedItemName # TODO add player name and/or coloring
     szFinalHoverText = szRawHoverText.replace("Check Placeholder", szFormattedItem)
+
 
     return szFinalHoverText
 

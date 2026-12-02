@@ -1,23 +1,60 @@
 # Helper Functions go here
 
+# ArchipelagoHelpers.py
+
 def sanitizeCivText(szInput):
     """
-    Escapes XML/HTML control characters so Civ 4's UI renderer doesn't truncate strings,
-    and strips non-Latin1 characters that would render as broken boxes.
+    Escapes XML control characters so Civ 4's UI renderer doesn't truncate tooltips,
+    and strips non-Latin1 characters that render as broken boxes in Python 2.4.
     """
     if not szInput:
         return ""
 
-    # 1. Escape XML control characters so they render literally on screen
-    szClean = szInput.replace("&", "&amp;")
+    szClean = str(szInput)
+    szClean = szClean.replace("&", "&amp;")
     szClean = szClean.replace("<", "&lt;")
     szClean = szClean.replace(">", "&gt;")
 
-    # 2. Strip any non-ASCII/Latin-1 characters (like emojis or Cyrillic) so they don't break Python 2.4
     try:
         szClean = szClean.encode("latin-1", "ignore")
     except Exception:
-        # Fallback if the input is already a raw byte string
         szClean = "".join([c for c in szClean if ord(c) < 128])
 
     return szClean
+
+
+def getPriorityColorTag(iFlags):
+    """
+    Maps an Archipelago item classification bitfield to a Civ 4 RGBA color tag.
+    Bitfield flags: 0 = Filler, 1 = Progression, 2 = Useful, 4 = Trap
+    """
+    if iFlags & 1:      # Progression (AF99EF)
+        return u"<color=175,153,239,255>"
+    elif iFlags & 2:    # Useful (6D8BE8)
+        return u"<color=109,139,232,255>"
+    elif iFlags & 4:    # Trap (EE0000)
+        return u"<color=238,0,0,255>"
+    else:               # Filler / 0 (00EEEE)
+        return u"<color=0,238,238,255>"
+
+
+def formatScoutedItemText(scoutTuple):
+    """
+    Formats the "(itemName) for (playerName)" string with priority color on the item name.
+    Used by Great People, Wonders, and Techs.
+    """
+    szItemName = sanitizeCivText(scoutTuple[0])
+    iFlags = scoutTuple[1]
+    szPlayerName = sanitizeCivText(scoutTuple[2])
+
+    szColorStart = getPriorityColorTag(iFlags)
+    return u"%s%s</color> for %s" % (szColorStart, szItemName, szPlayerName)
+
+
+def formatLocationTooltipBlock(scoutTuple):
+    """
+    Formats the full divider + "Archipelago Check: (itemName) for (playerName)" block.
+    Used by Wonder and Tech hover tooltips.
+    """
+    szItemSummary = formatScoutedItemText(scoutTuple)
+    return u"\n-----------\n<color=0,255,255,255>Archipelago Check:</color> %s" % szItemSummary

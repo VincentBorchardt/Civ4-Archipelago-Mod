@@ -497,8 +497,36 @@ def getWidgetHelp(argsList):
 
     # TODO PY:getWidgetHelp -> Type: 21, Data1: 121, Data2: 0 for Techs, WIDGET_RESEARCH
 
+    if eWidgetType == WidgetTypes.WIDGET_RESEARCH:
+        eTech = iData1
+
+        if eTech == -1:
+            iActivePlayer = gc.getGame().getActivePlayer()
+            pPlayer = gc.getPlayer(iActivePlayer)
+            if pPlayer and not pPlayer.isNone():
+                eTech = pPlayer.getCurrentResearch()
+
+        if eTech != -1:
+            techInfo = gc.getTechInfo(eTech)
+            if techInfo:
+                szTechType = techInfo.getType()
+                szExtraText = u""
+                import ArchipelagoData
+
+                if ArchipelagoData.archipelagoPeekableLocations >= 2 and szTechType in ArchipelagoData.archipelagoLocationScouts:
+                    import ArchipelagoHelpers
+                    szExtraText += ArchipelagoHelpers.formatLocationTooltipBlock(
+                        ArchipelagoData.archipelagoLocationScouts[szTechType]
+                    )
+
+                if szExtraText != u"":
+                    return szExtraText
+
+
     if eWidgetType == WidgetTypes.WIDGET_CONSTRUCT:
         pCity = CyInterface().getHeadSelectedCity()
+
+        # TODO if iData2 is -1, then it's in the current build queue of the city, try and cover this case?
 
         # Fallback for the "Choose Production" popup where no city is selected on the map,
         # and the city ID is passed via iData2 instead
@@ -507,6 +535,8 @@ def getWidgetHelp(argsList):
             pActivePlayer = gc.getPlayer(iActivePlayer)
             if pActivePlayer and not pActivePlayer.isNone():
                 pCity = pActivePlayer.getCity(iData2)
+
+        # TODO Should this be rearranged to avoid getting the player twice in the above case?
 
         if iData1 != -1 and pCity and not pCity.isNone():
             pPlayer = gc.getPlayer(pCity.getOwner())
@@ -532,8 +562,10 @@ def getWidgetHelp(argsList):
 
                 # 2. Wonder Location Preview
                 if ArchipelagoData.archipelagoPeekableLocations >= 2 and szBuildingType in ArchipelagoData.archipelagoLocationScouts:
-                    szItemName = ArchipelagoData.archipelagoLocationScouts[szBuildingType][0]
-                    szExtraText += u"\n<color=0,255,255,255>Archipelago Check:</color> %s" % szItemName
+                    import ArchipelagoHelpers
+                    szExtraText += ArchipelagoHelpers.formatLocationTooltipBlock(
+                        ArchipelagoData.archipelagoLocationScouts[szBuildingType]
+                    )
 
                 # Return ONLY szExtraText because the engine appends it to the native tooltip
                 if szExtraText != u"":

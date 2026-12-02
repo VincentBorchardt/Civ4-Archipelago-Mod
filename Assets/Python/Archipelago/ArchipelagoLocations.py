@@ -98,5 +98,5 @@ def executeGPArchipelagoBulb(pUnit):
     
     # 3. Safely kill the unit!
     pUnit.kill(True, -1)
-    CyInterface().addImmediateMessage("Sacrificed Great Person for location: " + location_name, "")
+    #CyInterface().addImmediateMessage("Sacrificed Great Person for location: " + location_name, "")
 
