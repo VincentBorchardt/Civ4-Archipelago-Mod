@@ -271,13 +271,19 @@ LOCATION_TO_LOCATION_ID = {
 # --- Internal/Normal Name Translations ---
 # TODO Check why this is differently oriented; probably as part of a victory rework
 VICTORY_TRANSLATION_DICT = {
-  "VICTORY_SCORE": "Score Victory",
-  "VICTORY_TIME": "Time Victory",
   "VICTORY_CONQUEST": "Conquest Victory",
   "VICTORY_DOMINATION": "Domination Victory",
   "VICTORY_CULTURAL": "Cultural Victory",
   "VICTORY_SPACE_RACE": "Spaceship Victory",
   "VICTORY_DIPLOMATIC": "Diplomatic Victory",
+}
+
+VICTORY_TYPE_TO_DATA_FLAG = {
+    "VICTORY_CONQUEST": "archipelagoConquestEnabled",
+    "VICTORY_DOMINATION": "archipelagoDominationEnabled",
+    "VICTORY_CULTURAL": "archipelagoCulturalEnabled",
+    "VICTORY_DIPLOMATIC": "archipelagoDiplomaticEnabled",
+    "VICTORY_SPACE_RACE": "archipelagoSpaceshipEnabled",
 }
 
 TECH_TRANSLATION_DICT = {

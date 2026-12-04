@@ -190,19 +190,27 @@ def onCityAcquiredAndKept(argsList):
 
 def onVictory(argsList):
     iWinningTeam, eVictoryType = argsList
-    
-    # 1. Check if the active human player is part of the winning team
+
     iActivePlayer = gc.getGame().getActivePlayer()
     pPlayer = gc.getPlayer(iActivePlayer)
-    
+
     if pPlayer.getTeam() == iWinningTeam:
-        # 2. Extract the XML Type string of the victory (e.g., "VICTORY_SPACE_RACE")
         szVictoryTypeStr = gc.getVictoryInfo(eVictoryType).getType()
         victoryLocation = VICTORY_TRANSLATION_DICT.get(szVictoryTypeStr)
+
         if victoryLocation:
-            messageDict = {"type": "Victory", "victoryType": victoryLocation}
-            ArchipelagoConnection.sendAndReceiveData(messageDict, waitForRead=False)
-            CyInterface().addImmediateMessage("Archipelago Victory Condition Sent! Type: " + victoryLocation, "")
+            # Look up the matching ArchipelagoData boolean flag dynamically
+            szFlagAttr = VICTORY_TYPE_TO_DATA_FLAG.get(szVictoryTypeStr)
+            bIsAllowed = False
+            if szFlagAttr:
+                bIsAllowed = getattr(ArchipelagoData, szFlagAttr, False)
+
+            if bIsAllowed:
+                messageDict = {"type": "Victory", "victoryType": victoryLocation}
+                ArchipelagoConnection.sendAndReceiveData(messageDict, waitForRead=False)
+                CyInterface().addImmediateMessage("Archipelago Victory Condition Sent! Type: " + victoryLocation, "")
+            else:
+                CyInterface().addImmediateMessage("Victory achieved (" + victoryLocation + "), but it is disabled in Archipelago settings.", "")
 
 
 def onModNetMessage(argsList):

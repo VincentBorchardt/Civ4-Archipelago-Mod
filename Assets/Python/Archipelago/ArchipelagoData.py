@@ -28,6 +28,11 @@ archipelagoUnlockedUBs = []
 archipelagoPeekableLocations = 0
 archipelagoLocationScouts = {}
 archipelagoHints = []
+archipelagoConquestEnabled = False
+archipelagoDominationEnabled = False
+archipelagoCulturalEnabled = False
+archipelagoDiplomaticEnabled = False
+archipelagoSpaceshipEnabled = False
 
 
 def saveData():
@@ -62,6 +67,11 @@ def saveData():
             "unlockedUBs": archipelagoUnlockedUBs,
             "peekableLocations": archipelagoPeekableLocations,
             "locationScouts": archipelagoLocationScouts,
+            "conquestEnabled": archipelagoConquestEnabled,
+            "dominationEnabled": archipelagoDominationEnabled,
+            "culturalEnabled": archipelagoCulturalEnabled,
+            "diplomaticEnabled": archipelagoDiplomaticEnabled,
+            "spaceshipEnabled": archipelagoSpaceshipEnabled,
         }
         
         dataStore[DATA_SAVE_KEY] = payload
@@ -73,7 +83,9 @@ def loadData(*args):
     global hasConnectedToArchipelago, archipelagoCheckedLocations, archipelagoReceivedItems, archipelagoHints, archipelagoDeferredUnits, \
            archipelagoGPChecks, archipelagoMaxGPSanity, archipelagoTechsanityEnabled, archipelagoUniqueBuildingsEnabled,\
            archipelagoWorldWondersanityEnabled, archipelagoNationalWondersanityEnabled, archipelagoResourcesanityEnabled, archipelagoConnectedResources, \
-           archipelagoUnlockedUUs, archipelagoUnlockedUBs, archipelagoPeekableLocations, archipelagoLocationScouts
+           archipelagoUnlockedUUs, archipelagoUnlockedUBs, archipelagoPeekableLocations, archipelagoLocationScouts, \
+           archipelagoConquestEnabled, archipelagoDominationEnabled, archipelagoCulturalEnabled, \
+           archipelagoDiplomaticEnabled, archipelagoSpaceshipEnabled
     isConnectedToArchipelago = False
     try:
         dataStore = BugData.getGameData()
@@ -99,6 +111,11 @@ def loadData(*args):
             archipelagoUnlockedUBs = payload.get("unlockedUBs", [])
             archipelagoPeekableLocations = payload.get("peekableLocations", [])
             archipelagoLocationScouts = payload.get("locationScouts", [])
+            archipelagoConquestEnabled = payload.get("conquestEnabled", False)
+            archipelagoDominationEnabled = payload.get("dominationEnabled", False)
+            archipelagoCulturalEnabled = payload.get("culturalEnabled", False)
+            archipelagoDiplomaticEnabled = payload.get("diplomaticEnabled", False)
+            archipelagoSpaceshipEnabled = payload.get("spaceshipEnabled", False)
             
             # 3. DUAL-LAYER FALLBACK LOGIC: Check for save-specific connection data
             saved_server = payload.get("savedServer", None)
@@ -123,7 +140,9 @@ def reset_data():
     global hasConnectedToArchipelago, archipelagoCheckedLocations, archipelagoReceivedItems, archipelagoHints, archipelagoGPChecks, \
            archipelagoMaxGPSanity, archipelagoTechsanityEnabled, archipelagoWorldWondersanityEnabled, archipelagoNationalWondersanityEnabled, \
            archipelagoResourcesanityEnabled, archipelagoConnectedResources, archipelagoUniqueBuildingsEnabled, archipelagoDeferredUnits,\
-           archipelagoUnlockedUUs, archipelagoUnlockedUBs, archipelagoPeekableLocations, archipelagoLocationScouts
+           archipelagoUnlockedUUs, archipelagoUnlockedUBs, archipelagoPeekableLocations, archipelagoLocationScouts, \
+           archipelagoConquestEnabled, archipelagoDominationEnabled, archipelagoCulturalEnabled, \
+           archipelagoDiplomaticEnabled, archipelagoSpaceshipEnabled
     hasConnectedToArchipelago = False
     archipelagoCheckedLocations = []
     archipelagoReceivedItems = {}
@@ -141,6 +160,11 @@ def reset_data():
     archipelagoUnlockedUBs = []
     archipelagoPeekableLocations = []
     archipelagoLocationScouts = []
+    archipelagoConquestEnabled = False
+    archipelagoDominationEnabled = False
+    archipelagoCulturalEnabled = False
+    archipelagoDiplomaticEnabled = False
+    archipelagoSpaceshipEnabled = False
 
 
 ##def getSettings():
@@ -156,7 +180,8 @@ def reset_data():
 def setSettings(dataDict):
     global archipelagoMaxGPSanity, archipelagoTechsanityEnabled, archipelagoWorldWondersanityEnabled, \
     archipelagoNationalWondersanityEnabled, archipelagoResourcesanityEnabled, archipelagoUniqueBuildingsEnabled, \
-    archipelagoPeekableLocations, archipelagoLocationScouts
+    archipelagoPeekableLocations, archipelagoLocationScouts, archipelagoConquestEnabled, archipelagoDominationEnabled, \
+    archipelagoCulturalEnabled, archipelagoDiplomaticEnabled, archipelagoSpaceshipEnabled
     #CyInterface().addImmediateMessage(str(dataDict), "")
     archipelagoMaxGPSanity = dataDict["gpsanity"]
     if dataDict["techsanity"] > 0:
@@ -172,6 +197,17 @@ def setSettings(dataDict):
     if dataDict["peekableLocations"] > 0 and len(archipelagoLocationScouts) == 0:
         archipelagoPeekableLocations = dataDict["peekableLocations"]
         getLocationScouts()
+    if dataDict["conquestVictory"] > 0:
+        archipelagoConquestEnabled = True
+    if dataDict["dominationEnabled"] > 0:
+        archipelagoDominationEnabled = True
+    if dataDict["culturalEnabled"] > 0:
+        archipelagoCulturalEnabled = True
+    if dataDict["diplomaticEnabled"] > 0:
+        archipelagoDiplomaticEnabled = True
+    if dataDict["spaceshipEnabled"] > 0:
+        archipelagoSpaceshipEnabled = True
+
     saveData()
 
 def getLocationScouts():
