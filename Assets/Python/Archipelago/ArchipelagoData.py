@@ -199,13 +199,13 @@ def setSettings(dataDict):
         getLocationScouts()
     if dataDict["conquestVictory"] > 0:
         archipelagoConquestEnabled = True
-    if dataDict["dominationEnabled"] > 0:
+    if dataDict["dominationVictory"] > 0:
         archipelagoDominationEnabled = True
-    if dataDict["culturalEnabled"] > 0:
+    if dataDict["culturalVictory"] > 0:
         archipelagoCulturalEnabled = True
-    if dataDict["diplomaticEnabled"] > 0:
+    if dataDict["diplomaticVictory"] > 0:
         archipelagoDiplomaticEnabled = True
-    if dataDict["spaceshipEnabled"] > 0:
+    if dataDict["spaceshipVictory"] > 0:
         archipelagoSpaceshipEnabled = True
 
     saveData()

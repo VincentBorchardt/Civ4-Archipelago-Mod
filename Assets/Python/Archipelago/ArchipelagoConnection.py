@@ -1,3 +1,4 @@
+import ArchipelagoConstants
 from CvPythonExtensions import *
 import CvUtil
 from PyHelpers import *
@@ -12,7 +13,9 @@ import errno
 import ArchipelagoData
 
 # TODO NEED TO EVENTUALLY IMPLEMENT A SAFE UNPICKLER!!!
+import __builtin__
 import pickle
+from StringIO import StringIO
 
 # constants
 gc = CyGlobalContext()
@@ -37,11 +40,11 @@ def showPopup(header=popupHeader, body=popupMessage):
 # Manually doing a socket every time seems wasteful, but it's a later optimization
 def sendAndReceiveData(messageDict, waitForRead=True):
     #global isConnectedToArchipelago, hasConnectedToArchipelago
-    messagePickle = pickle.dumps(messageDict, 2)
+    messagePickle = civ4_restricted_dumps(messageDict)
 
     socket_to_archipelago = socket.socket()  # instantiate
     socket_to_archipelago.settimeout(5.0)
-    host = socket.gethostname()  # as both code is running on same pc
+    host = "127.0.0.1"  # as both code is running on same pc
     port = 5000  # socket server port number
 
     # OUTER TRY: Handles only the finally cleanup in Python 2.4
@@ -77,7 +80,7 @@ def sendAndReceiveData(messageDict, waitForRead=True):
                     
                 # 3. Now that the byte stream is 100% complete, unpickling will NEVER throw an EOFError!
                 if receivedBuffer:
-                    data_dict = pickle.loads(receivedBuffer)
+                    data_dict = civ4_restricted_loads(receivedBuffer)
                     if isinstance(data_dict, dict) and "cmd" in data_dict:
                         return data_dict
                 return None
@@ -145,5 +148,27 @@ def connectToArchipelagoServer(server, username, password):
         ArchipelagoData.setSettings(dataDict)
     else:
         showPopup("Connection Error", "Unexpected packet type: " + dataDict.get("cmd") + " in connectToArchipelagoServer")
-    
-            
+
+
+class Civ4RestrictedUnpickler(pickle.Unpickler):
+    def find_class(self, module, name):
+        if module == "__builtin__" and name in ArchipelagoConstants.SAFE_CIV4_BUILTINS:
+            return getattr(__builtin__, name)
+
+        raise pickle.UnpicklingError("Global '%s.%s' is forbidden" % (module, name))
+
+
+def civ4_restricted_loads(s):
+    """Secure drop-in replacement for pickle.loads() in Civ 4 (Python 2.4)."""
+    return Civ4RestrictedUnpickler(StringIO(s)).load()
+
+
+def civ4_restricted_dumps(obj):
+    """Serializes with Protocol 2 and validates against civ4_restricted_loads."""
+    s = pickle.dumps(obj, 2)
+    try:
+        civ4_restricted_loads(s)
+    except pickle.UnpicklingError, e:
+        raise pickle.PicklingError(str(e))
+
+    return s

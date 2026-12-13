@@ -668,3 +668,17 @@ MUTUALLY_EXCLUSIVE_BUILDINGS = {
     "BUILDING_STABLE": ["BUILDING_AP_MONGOL_GER"],
     "BUILDING_AP_MONGOL_GER": ["BUILDING_STABLE"],
 }
+
+SAFE_CIV4_BUILTINS = (
+    "dict",
+    "list",
+    "tuple",
+    "set",
+    "frozenset",
+    "int",
+    "long",
+    "float",
+    "str",
+    "unicode",
+    "bool",
+)
