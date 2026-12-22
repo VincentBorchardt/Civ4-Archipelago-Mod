@@ -1,6 +1,16 @@
 # Helper Functions go here
 
-# ArchipelagoHelpers.py
+import CvUtil
+import CvGameUtils
+import CvGameInterfaceFile
+import CvEventInterface
+from CvPythonExtensions import *
+
+# globals
+gc = CyGlobalContext()
+normalGameUtils = CvGameInterfaceFile.GameUtils
+
+## Formatting Helpers
 
 def sanitizeCivText(szInput):
     """
@@ -58,3 +68,41 @@ def formatLocationTooltipBlock(scoutTuple):
     """
     szItemSummary = formatScoutedItemText(scoutTuple)
     return u"\n-----------\n<color=0,255,255,255>Archipelago Check:</color> %s" % szItemSummary
+
+### CvGameInterface Helpers
+
+def hasTechPrereqs(pTeam, buildingInfo):
+    """Verifies AND-tech prerequisites for a building."""
+    ePrereqTech = buildingInfo.getPrereqAndTech()
+    if ePrereqTech != -1 and not pTeam.isHasTech(ePrereqTech):
+        return False
+    for i in range(gc.getNUM_BUILDING_AND_TECH_PREREQS()):
+        eExtraTech = buildingInfo.getPrereqAndTechs(i)
+        if eExtraTech != -1 and not pTeam.isHasTech(eExtraTech):
+            return False
+    return True
+
+
+def passesBaseCityRules(pCity, pPlayer, eBuilding, buildingInfo, buildingClassInfo):
+    """Checks duplicate-building, coastal, and global/player wonder instance limits."""
+    # Already built in this city
+    if pCity.getNumRealBuilding(eBuilding) > 0:
+        return False
+
+    # World Wonder global limit
+    eBuildingClass = buildingInfo.getBuildingClassType()
+    if buildingClassInfo.getMaxGlobalInstances() == 1:
+        if gc.getGame().getBuildingClassCreatedCount(eBuildingClass) > 0:
+            return False
+
+    # National Wonder / Palace player limit
+    if buildingClassInfo.getMaxPlayerInstances() == 1:
+        if pPlayer.getBuildingClassCount(eBuildingClass) > 0:
+            return False
+
+    # Coastal check (Great Lighthouse, Colossus, Harbor, etc.)
+    if buildingInfo.isWater():
+        if not pCity.isCoastal(buildingInfo.getMinAreaSize()):
+            return False
+
+    return True

@@ -7,7 +7,6 @@
 ## args to another file that contains your modifications
 ##
 ## MODDERS - If you create a GameUtils file, update the CvGameInterfaceFile reference to point to your new file
-import ArchipelagoData
 #
 import CvUtil
 import CvGameUtils
@@ -190,9 +189,7 @@ def cannotTrain(argsList):
     return gameUtils().cannotTrain(argsList)
 
 def canConstruct(argsList):
-    # CvUtil.pyPrint( "CvGameInterface.canConstruct" )
     pCity, eBuilding, bContinue, bTestVisible, bIgnoreCost = argsList
-
 
     if pCity is None or pCity.isNone():
         return gameUtils().canConstruct(argsList)
@@ -201,97 +198,92 @@ def canConstruct(argsList):
     pPlayer = gc.getPlayer(iPlayer)
 
     if pPlayer and not pPlayer.isNone() and pPlayer.isHuman():
+        import ArchipelagoConstants
+        import ArchipelagoData
+        import ArchipelagoHelpers
+
         buildingInfo = gc.getBuildingInfo(eBuilding)
         szBuildingType = buildingInfo.getType()
         eObsoleteTech = buildingInfo.getObsoleteTech()
         buildingClassInfo = gc.getBuildingClassInfo(buildingInfo.getBuildingClassType())
-        #CvUtil.pyPrint("Archipelago Profiler -> Running canConstruct for building: %s" % szBuildingType)
+        pTeam = gc.getTeam(pPlayer.getTeam())
 
-        # === INTERCEPTOR A: WONDER & STATUE OF ZEUS MONUMENT OBSOLESCENCE SPOOFING ===
+        # === INTERCEPTOR A: WONDER & STATUE OF ZEUS MONUMENT OBSOLESCENCE ===
+        bCheckObsolescence = False
         if ArchipelagoData.archipelagoWorldWondersanityEnabled:
-            bCheckObsolescence = (buildingClassInfo.getMaxGlobalInstances() == 1)
-            if not bCheckObsolescence:
-                if szBuildingType in ("BUILDING_OBELISK", "BUILDING_AP_EGYPTIAN_OBELISK", "BUILDING_AP_ETHIOPIAN_STELE",
-                                      "BUILDING_AP_NATIVE_AMERICA_TOTEM"):
-                    eZeusClass = gc.getInfoTypeForString("BUILDINGCLASS_STATUE_OF_ZEUS")
-                    if eZeusClass != -1 and gc.getGame().getBuildingClassCreatedCount(eZeusClass) == 0:
-                        bCheckObsolescence = True
+            if buildingClassInfo.getMaxGlobalInstances() == 1:
+                bCheckObsolescence = True
+            elif szBuildingType == "BUILDING_OBELISK":
+                eZeusClass = gc.getInfoTypeForString("BUILDINGCLASS_STATUE_OF_ZEUS")
+                if eZeusClass != -1 and gc.getGame().getBuildingClassCreatedCount(eZeusClass) == 0:
+                    bCheckObsolescence = True
 
-            if bCheckObsolescence and eObsoleteTech != -1:
-                pTeam = gc.getTeam(pPlayer.getTeam())
-                if pTeam.isHasTech(eObsoleteTech):
-                    if buildingClassInfo.getMaxGlobalInstances() != 1 or gc.getGame().getBuildingClassCreatedCount(buildingInfo.getBuildingClassType()) == 0:
-                        pTeam.setHasTech(eObsoleteTech, False, iPlayer, False, False)
-                        bNativelyBuildableWithoutObsolescence = pCity.canConstruct(eBuilding, bContinue, bTestVisible, bIgnoreCost)
-                        pTeam.setHasTech(eObsoleteTech, True, iPlayer, False, False)
+        if bCheckObsolescence and eObsoleteTech != -1 and pTeam.isHasTech(eObsoleteTech):
+            # Respect cannotConstruct locks (such as not overwriting an AP Monument with a regular one)
+            if cannotConstruct(argsList):
+                return False
+            if not ArchipelagoHelpers.passesBaseCityRules(pCity, pPlayer, eBuilding, buildingInfo, buildingClassInfo):
+                return False
+            if not ArchipelagoHelpers.hasTechPrereqs(pTeam, buildingInfo):
+                return False
 
-                        if bNativelyBuildableWithoutObsolescence:
-                            return True
-                        else:
-                            return False
+            if not (ArchipelagoData.archipelagoUniqueBuildingsEnabled and szBuildingType in ArchipelagoConstants.BUILDINGS_THAT_NEED_SPOOF_CHECK):
+                return True
 
-        # === INTERCEPTOR B: UNIQUE BUILDING PREREQUISITE SPOOFING ===
+
+        # === INTERCEPTOR B: ZERO-SPOOF UNIQUE BUILDING PREREQUISITES ===
         if bTestVisible and szBuildingType != "BUILDING_STATUE_OF_ZEUS":
             return gameUtils().canConstruct(argsList)
-        
-        import ArchipelagoConstants
-        #CvUtil.pyPrint("Starting Interceptor B with " + str(szBuildingType))
+
         if ArchipelagoData.archipelagoUniqueBuildingsEnabled:
             buildingsToSpoof = ArchipelagoConstants.BUILDINGS_THAT_NEED_SPOOF_CHECK.get(szBuildingType)
             if buildingsToSpoof:
-                spoofedLocalBuildings = []
-                spoofedGlobalCities = []  # Tracks (pLoopCity, eVanillaBuilding) pairs for cleanup
+                if not ArchipelagoHelpers.passesBaseCityRules(pCity, pPlayer, eBuilding, buildingInfo, buildingClassInfo):
+                    return False
+                if not ArchipelagoHelpers.hasTechPrereqs(pTeam, buildingInfo):
+                    return False
 
-                #CvUtil.pyPrint("Starting Interceptor B")
+                vanilla_class_str = ArchipelagoConstants.AP_BUILDING_TO_VANILLA_CLASS.get(buildingsToSpoof[0])
+                eVanillaClass = gc.getInfoTypeForString(vanilla_class_str)
+                if eVanillaClass == -1:
+                    return gameUtils().canConstruct(argsList)
 
-                # Check if the building being evaluated is a National requiring global counts
-                targetGlobalPrereqClass = ArchipelagoConstants.NATIONAL_WONDER_PREREQS.get(szBuildingType)
+                eVanillaBuilding = gc.getCivilizationInfo(pPlayer.getCivilizationType()).getCivilizationBuildings(eVanillaClass)
 
-                # Scan through all 34 entries to see if this city contains an unlocked AP replacement
+                iNumBuildings = gc.getNumBuildingInfos()
+                validBuildingIDs = []
+                if 0 <= eVanillaBuilding < iNumBuildings:
+                    validBuildingIDs.append(eVanillaBuilding)
                 for ap_type in buildingsToSpoof:
-                    vanilla_class_str = ArchipelagoConstants.AP_BUILDING_TO_VANILLA_CLASS.get(ap_type)
                     eAPBuilding = gc.getInfoTypeForString(ap_type)
-                    if eAPBuilding != -1:
-                        eVanillaClass = gc.getInfoTypeForString(vanilla_class_str)
-                        if eVanillaClass != -1:
-                            eVanillaBuilding = gc.getCivilizationInfo(pPlayer.getCivilizationType()).getCivilizationBuildings(eVanillaClass)
-                            if eVanillaBuilding == -1:
-                                continue
+                    if 0 <= eAPBuilding < iNumBuildings:
+                        validBuildingIDs.append(eAPBuilding)
 
-                            # CASE 1: Global Prerequisite
-                            if targetGlobalPrereqClass and vanilla_class_str == targetGlobalPrereqClass:
-                                # Iterate through EVERY city the player owns to find AP equivalents
-                                (pLoopCity, iter) = pPlayer.firstCity(False)
-                                while pLoopCity:
-                                    if not pLoopCity.isNone() and pLoopCity.getNumRealBuilding(eAPBuilding) > 0:
-                                        # If this city has an AP building and no vanilla version, spoof!
-                                        if pLoopCity.getNumRealBuilding(eVanillaBuilding) == 0:
-                                            pLoopCity.setNumRealBuilding(eVanillaBuilding, 1)
-                                            spoofedGlobalCities.append((pLoopCity, eVanillaBuilding))
-                                    (pLoopCity, iter) = pPlayer.nextCity(iter, False)
-
-                            # CASE 2: Standard Local City Prerequisite
-                            elif pCity.getNumRealBuilding(eAPBuilding) > 0:
-                                if pCity.getNumRealBuilding(eVanillaBuilding) == 0:
-                                    pCity.setNumRealBuilding(eVanillaBuilding, 1)
-                                    spoofedLocalBuildings.append(eVanillaBuilding)
-
-                # Execute standard validation loops while the ghost structures satisfy child prerequisite trees
-                if len(spoofedLocalBuildings) > 0 or len(spoofedGlobalCities) > 0:
-                    bCanConstructNatively = pCity.canConstruct(eBuilding, bContinue, bTestVisible, bIgnoreCost)
-
-                    # Instant Clean Up - Local
-                    for eVanillaBuilding in spoofedLocalBuildings:
-                        pCity.setNumRealBuilding(eVanillaBuilding, 0)
-
-                    # Instant Clean Up - Global Empire Loop
-                    for pLoopCity, eVanillaBuilding in spoofedGlobalCities:
-                        pLoopCity.setNumRealBuilding(eVanillaBuilding, 0)
-
-                    if bCanConstructNatively:
-                        return True
-                    else:
+                # Local city prerequisite check
+                if buildingInfo.isBuildingClassNeededInCity(eVanillaClass):
+                    bHasLocal = False
+                    for eReqBldg in validBuildingIDs:
+                        if pCity.getNumRealBuilding(eReqBldg) > 0:
+                            bHasLocal = True
+                            break
+                    if not bHasLocal:
                         return False
+
+                # Global empire count check (National Wonders + Statue of Zeus)
+                iBase = buildingInfo.getPrereqNumOfBuildingClass(eVanillaClass)
+                if iBase > 0:
+                    iMod = gc.getWorldInfo(gc.getMap().getWorldSize()).getBuildingClassPrereqModifier()
+                    iRequiredCount = iBase + (iBase * iMod) // 100
+
+                    iTotalOwned = 0
+                    for eReqBldg in validBuildingIDs:
+                        eReqClass = gc.getBuildingInfo(eReqBldg).getBuildingClassType()
+                        iTotalOwned += pPlayer.getBuildingClassCount(eReqClass)
+
+                    if iTotalOwned < iRequiredCount:
+                        return False
+
+                return True
 
     return gameUtils().canConstruct(argsList)
 
@@ -465,7 +457,7 @@ def getWidgetHelp(argsList):
     eWidgetType, iData1, iData2, bOption = argsList
 
     # Uncomment the line below temporarily to check if the Choose Production popup fires getWidgetHelp
-    CvUtil.pyPrint("getWidgetHelp -> Type: %s, Data1: %d, Data2: %d" % (str(eWidgetType), iData1, iData2))
+    #CvUtil.pyPrint("getWidgetHelp -> Type: %s, Data1: %d, Data2: %d" % (str(eWidgetType), iData1, iData2))
 
     # TODO PY:getWidgetHelp -> Type: 21, Data1: 121, Data2: 0 for Techs, WIDGET_RESEARCH
 
@@ -538,6 +530,26 @@ def getWidgetHelp(argsList):
                     szExtraText += ArchipelagoHelpers.formatLocationTooltipBlock(
                         ArchipelagoData.archipelagoLocationScouts[szBuildingType]
                     )
+
+                # 3. True Archipelago Prerequisite Count (National Wonders & Statue of Zeus)
+                if ArchipelagoData.archipelagoUniqueBuildingsEnabled and szBuildingType in ArchipelagoConstants.BUILDINGS_THAT_NEED_SPOOF_CHECK:
+                    ap_list = ArchipelagoConstants.BUILDINGS_THAT_NEED_SPOOF_CHECK[szBuildingType]
+                    vanilla_class_str = ArchipelagoConstants.AP_BUILDING_TO_VANILLA_CLASS.get(ap_list[0])
+                    eVanillaClass = gc.getInfoTypeForString(vanilla_class_str)
+                    if eVanillaClass != -1:
+                        iBase = buildingInfo.getPrereqNumOfBuildingClass(eVanillaClass)
+                        if iBase > 0:
+                            iMod = gc.getWorldInfo(gc.getMap().getWorldSize()).getBuildingClassPrereqModifier()
+                            iRequired = iBase + (iBase * iMod) // 100
+                            iOwned = pPlayer.getBuildingClassCount(eVanillaClass)
+                            for ap_type in ap_list:
+                                eAPBldg = gc.getInfoTypeForString(ap_type)
+                                if eAPBldg != -1:
+                                    iOwned += pPlayer.getBuildingClassCount(gc.getBuildingInfo(eAPBldg).getBuildingClassType())
+                            if iOwned < iRequired:
+                                szVanillaName = gc.getBuildingClassInfo(eVanillaClass).getDescription()
+                                szExtraText += u"\n<color=0,255,255,255>Archipelago Count:</color> %d / %d %s" % (iOwned, iRequired, szVanillaName)
+
 
                 # Return ONLY szExtraText because the engine appends it to the native tooltip
                 if szExtraText != u"":
