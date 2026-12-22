@@ -205,13 +205,13 @@ def canConstruct(argsList):
         szBuildingType = buildingInfo.getType()
         eObsoleteTech = buildingInfo.getObsoleteTech()
         buildingClassInfo = gc.getBuildingClassInfo(buildingInfo.getBuildingClassType())
-        CvUtil.pyPrint("Archipelago Profiler -> Running canConstruct for building: %s" % szBuildingType)
+        #CvUtil.pyPrint("Archipelago Profiler -> Running canConstruct for building: %s" % szBuildingType)
 
         # === INTERCEPTOR A: WONDER OBSOLESCENCE SPOOFING ===
         # TODO add in a check for wonder obsolescence settings
         # TODO need to fix the case where both interceptors are needed (Great Lighthouse)
         if buildingClassInfo.getMaxGlobalInstances() == 1 and eObsoleteTech != -1:
-            CvUtil.pyPrint("Starting Interceptor A")
+            #CvUtil.pyPrint("Starting Interceptor A")
             pTeam = gc.getTeam(pPlayer.getTeam())
             if pTeam.isHasTech(eObsoleteTech):
                 if gc.getGame().getBuildingClassCreatedCount(buildingInfo.getBuildingClassType()) == 0:
@@ -225,26 +225,24 @@ def canConstruct(argsList):
                         return False
 
         # === INTERCEPTOR B: UNIQUE BUILDING PREREQUISITE SPOOFING ===
-        if bTestVisible:
+        if bTestVisible and szBuildingType != "BUILDING_STATUE_OF_ZEUS":
             return gameUtils().canConstruct(argsList)
         
         import ArchipelagoConstants
+        #CvUtil.pyPrint("Starting Interceptor B with " + str(szBuildingType))
         if ArchipelagoData.archipelagoUniqueBuildingsEnabled:
             buildingsToSpoof = ArchipelagoConstants.BUILDINGS_THAT_NEED_SPOOF_CHECK.get(szBuildingType)
             if buildingsToSpoof:
                 spoofedLocalBuildings = []
                 spoofedGlobalCities = []  # Tracks (pLoopCity, eVanillaBuilding) pairs for cleanup
-                apLoopCount = 0
-                globalLoopCount = 0
 
-                CvUtil.pyPrint("Starting Interceptor B")
+                #CvUtil.pyPrint("Starting Interceptor B")
 
                 # Check if the building being evaluated is a National requiring global counts
                 targetGlobalPrereqClass = ArchipelagoConstants.NATIONAL_WONDER_PREREQS.get(szBuildingType)
 
                 # Scan through all 34 entries to see if this city contains an unlocked AP replacement
                 for ap_type in buildingsToSpoof:
-                    apLoopCount += 1
                     vanilla_class_str = ArchipelagoConstants.AP_BUILDING_TO_VANILLA_CLASS.get(ap_type)
                     eAPBuilding = gc.getInfoTypeForString(ap_type)
                     if eAPBuilding != -1:
@@ -256,7 +254,6 @@ def canConstruct(argsList):
 
                             # CASE 1: Global Prerequisite
                             if targetGlobalPrereqClass and vanilla_class_str == targetGlobalPrereqClass:
-                                globalLoopCount += 1
                                 # Iterate through EVERY city the player owns to find AP equivalents
                                 (pLoopCity, iter) = pPlayer.firstCity(False)
                                 while pLoopCity:
@@ -284,15 +281,6 @@ def canConstruct(argsList):
                     # Instant Clean Up - Global Empire Loop
                     for pLoopCity, eVanillaBuilding in spoofedGlobalCities:
                         pLoopCity.setNumRealBuilding(eVanillaBuilding, 0)
-
-                    if apLoopCount > 0:
-                        #CvUtil.pyPrint("AP checking loop " + str(apLoopCount) + " times")
-                        pass
-
-                    if globalLoopCount > 0:
-                        #CvUtil.pyPrint("Global spoofing loop ran " + str(globalLoopCount) + " times")
-                        pass
-                        #CyInterface().addImmediateMessage("Spoofing loop ran " + str(globalLoopCount) + " times", "")
 
                     if bCanConstructNatively:
                         return True
