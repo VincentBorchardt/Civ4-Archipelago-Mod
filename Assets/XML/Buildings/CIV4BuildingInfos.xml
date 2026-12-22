@@ -32265,6 +32265,10 @@
             <BonusHealthChanges/>
             <BonusHappinessChanges>
                 <BonusHappinessChange>
+		    <BonusType>BONUS_DYE</BonusType>
+		    <iHappinessChange>1</iHappinessChange>
+		</BonusHappinessChange>
+                <BonusHappinessChange>
                     <BonusType>BONUS_HORSE</BonusType>
                     <iHappinessChange>1</iHappinessChange>
                 </BonusHappinessChange>

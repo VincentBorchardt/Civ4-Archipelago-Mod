@@ -207,22 +207,28 @@ def canConstruct(argsList):
         buildingClassInfo = gc.getBuildingClassInfo(buildingInfo.getBuildingClassType())
         #CvUtil.pyPrint("Archipelago Profiler -> Running canConstruct for building: %s" % szBuildingType)
 
-        # === INTERCEPTOR A: WONDER OBSOLESCENCE SPOOFING ===
-        # TODO add in a check for wonder obsolescence settings
-        # TODO need to fix the case where both interceptors are needed (Great Lighthouse)
-        if buildingClassInfo.getMaxGlobalInstances() == 1 and eObsoleteTech != -1:
-            #CvUtil.pyPrint("Starting Interceptor A")
-            pTeam = gc.getTeam(pPlayer.getTeam())
-            if pTeam.isHasTech(eObsoleteTech):
-                if gc.getGame().getBuildingClassCreatedCount(buildingInfo.getBuildingClassType()) == 0:
-                    pTeam.setHasTech(eObsoleteTech, False, iPlayer, False, False)
-                    bNativelyBuildableWithoutObsolescence = pCity.canConstruct(eBuilding, bContinue, bTestVisible, bIgnoreCost)
-                    pTeam.setHasTech(eObsoleteTech, True, iPlayer, False, False)
+        # === INTERCEPTOR A: WONDER & STATUE OF ZEUS MONUMENT OBSOLESCENCE SPOOFING ===
+        if ArchipelagoData.archipelagoWorldWondersanityEnabled:
+            bCheckObsolescence = (buildingClassInfo.getMaxGlobalInstances() == 1)
+            if not bCheckObsolescence:
+                if szBuildingType in ("BUILDING_OBELISK", "BUILDING_AP_EGYPTIAN_OBELISK", "BUILDING_AP_ETHIOPIAN_STELE",
+                                      "BUILDING_AP_NATIVE_AMERICA_TOTEM"):
+                    eZeusClass = gc.getInfoTypeForString("BUILDINGCLASS_STATUE_OF_ZEUS")
+                    if eZeusClass != -1 and gc.getGame().getBuildingClassCreatedCount(eZeusClass) == 0:
+                        bCheckObsolescence = True
 
-                    if bNativelyBuildableWithoutObsolescence:
-                        return True
-                    else:
-                        return False
+            if bCheckObsolescence and eObsoleteTech != -1:
+                pTeam = gc.getTeam(pPlayer.getTeam())
+                if pTeam.isHasTech(eObsoleteTech):
+                    if buildingClassInfo.getMaxGlobalInstances() != 1 or gc.getGame().getBuildingClassCreatedCount(buildingInfo.getBuildingClassType()) == 0:
+                        pTeam.setHasTech(eObsoleteTech, False, iPlayer, False, False)
+                        bNativelyBuildableWithoutObsolescence = pCity.canConstruct(eBuilding, bContinue, bTestVisible, bIgnoreCost)
+                        pTeam.setHasTech(eObsoleteTech, True, iPlayer, False, False)
+
+                        if bNativelyBuildableWithoutObsolescence:
+                            return True
+                        else:
+                            return False
 
         # === INTERCEPTOR B: UNIQUE BUILDING PREREQUISITE SPOOFING ===
         if bTestVisible and szBuildingType != "BUILDING_STATUE_OF_ZEUS":
@@ -311,6 +317,19 @@ def cannotConstruct(argsList):
         import ArchipelagoData
         if szBuildingType not in ArchipelagoData.archipelagoUnlockedUBs:
             return True
+
+    # Block building a vanilla building if this city already has one of its AP replacements
+    if pPlayer and not pPlayer.isNone() and pPlayer.isHuman():
+        import ArchipelagoData
+        import ArchipelagoConstants
+        if ArchipelagoData.archipelagoUniqueBuildingsEnabled:
+            # Only block if the candidate building is a vanilla building (does NOT start with BUILDING_AP_)
+            if not szBuildingType.startswith("BUILDING_AP_") and szBuildingType in ArchipelagoConstants.MUTUALLY_EXCLUSIVE_BUILDINGS:
+                for ap_type_str in ArchipelagoConstants.MUTUALLY_EXCLUSIVE_BUILDINGS[szBuildingType]:
+                    eAPBuilding = gc.getInfoTypeForString(ap_type_str)
+                    if eAPBuilding != -1 and pCity.getNumRealBuilding(eAPBuilding) > 0:
+                        return True
+
 
     return gameUtils().cannotConstruct(argsList)
 
